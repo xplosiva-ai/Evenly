@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Evenly",
+  "short_name": "Evenly",
+  "description": "See what is left this month and what you can spend today.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E3EDE6",
+  "theme_color": "#E3EDE6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Add an expense", "url": "./?add", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }]
+}
