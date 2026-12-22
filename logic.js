@@ -94,6 +94,20 @@ export function summary(state, today) {
   };
 }
 
+/** Every budget month from the first entry to now, newest first, with how each one ended. */
+export function monthHistory(state, today) {
+  const now = monthOf(today, state.startDay);
+  const first = state.entries.reduce((m, e) => (e.date < m ? e.date : m), today);
+  const list = [];
+  for (let m = now; m.end >= first && list.length < 240; m = monthOf(addDays(m.start, -1), state.startDay)) {
+    const entries = inSpan(state.entries, m);
+    const total = budgetFor(state.budgets, m) + sum(entries.filter((e) => e.t === 'in' && e.toBudget));
+    const spent = sum(entries.filter((e) => e.t === 'out'));
+    list.push({ ...m, total, spent, left: total - spent, count: entries.length, current: m.start === now.start });
+  }
+  return list;
+}
+
 export function byCategory(entries, t = 'out') {
   const map = new Map();
   entries.filter((e) => e.t === t).forEach((e) => map.set(e.cat, (map.get(e.cat) || 0) + e.amt));

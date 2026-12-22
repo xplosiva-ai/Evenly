@@ -3,7 +3,7 @@
 A personal budget tracker for your phone. Set a monthly budget, log what you spend and receive, and see what you can still spend today.
 
 - **Home** shows what is left as a level that drops through the month. The Today mark is where an even spender would be tonight.
-- **Activity** shows spending by day, week or month, with a category breakdown.
+- **Activity** shows spending by day, week or month, with a category breakdown. **All months** lists every past month and how it ended.
 - **Plan** holds the budget, the day your month starts, monthly bills, category limits, and backups.
 
 ## Your data

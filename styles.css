@@ -107,6 +107,16 @@ section { margin-top: 26px; }
 .cat .bar i.hot { background: var(--rani-fill); }
 .cat small { color: var(--soft); font-size: 15px; }
 
+/* Months */
+.title.split { display: flex; align-items: center; justify-content: space-between; padding-block: 5px 3px; }
+.back { display: flex; align-items: center; gap: 2px; min-height: 44px; margin: -8px 0 0 -7px; padding-right: 10px; color: var(--rani); font-weight: 600; }
+.month { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; width: 100%; padding: 13px var(--gut); }
+.month:active { background: var(--press); }
+.month > b { font-size: 19px; font-weight: 600; } .month .n { font-weight: 600; font-size: 18px; }
+.month small { grid-column: 1 / -1; color: var(--soft); font-size: 15px; }
+.month .bar { grid-column: 1 / -1; height: 7px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.month .bar i { display: block; height: 100%; border-radius: 4px; background: var(--bottle); } .month .bar i.hot { background: var(--rani-fill); }
+
 /* Plan */
 .budget { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 var(--gut); }
 .budget .fig { font-size: 44px; line-height: 1; font-weight: 640; letter-spacing: -.02em; }

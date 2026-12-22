@@ -34,3 +34,9 @@ test('clean',()=>{const s=base({entries:[E('a','2026-12-01',100),E('<x>','2026-1
 test('csv',()=>{const c=L.toCSV(base({entries:[E('a','2026-12-01',100,{note:'=1+1 "x"'})]}));assert(c.includes(`"'=1+1 ""x"""`))});
 test('old ledger',()=>{const r=L.fromOldLedger({profile:{},transactions:[{id:'q',date:'2026-05-01',type:'Income',description:'Salary',amount:100},{id:'z',date:'2026-05-01',type:'Wants',description:'Outside Food',amount:80}]});eq(r.map(x=>[x.t,x.cat,x.amt]),[['in','salary',10000],['out','food',8000]])});
 test('bars',()=>{eq(L.barScale([1,2,100]).cut,true);eq(L.barScale([50,60]).cut,false);eq(L.barScale([0,0]).max,1)});
+test('month history',()=>{
+ const s=base({budgets:[{from:'2026-10-01',amount:1000},{from:'2026-12-01',amount:3000}],entries:[E('a','2026-10-31',1200),E('b','2026-12-01',500),E('c','2026-12-02',100,{t:'in',toBudget:true})]});
+ eq(L.monthHistory(s,'2026-12-22').map(m=>[m.start,m.total,m.spent,m.left,m.count,m.current]),[['2026-12-01',3100,500,2600,2,true],['2026-11-01',1000,0,1000,0,false],['2026-10-01',1000,1200,-200,1,false]]);
+ eq(L.monthHistory({...s,entries:[]},'2026-12-22').length,1);
+ eq(L.monthHistory({...s,startDay:20},'2026-12-22').map(m=>m.start),['2026-12-20','2026-11-20','2026-10-20']);
+});

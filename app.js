@@ -100,6 +100,7 @@ function homeView() {
   const trio = [['day', 'Today'], ['week', 'This week'], ['month', 'This month']]
     .map(([k, l]) => `<button data-act="open" data-v="${k}"><small>${l}</small><b class="n">${L.rupees(L.spentIn(state.entries, L.periodOf(k, t, state.startDay)))}</b></button>`).join('');
   const recent = [...state.entries].sort(newest).slice(0, 5);
+  const past = L.monthHistory(state, t).filter((m) => !m.current);
   tank.target = s.total > 0 ? Math.min(1, Math.max(0, s.left / scale)) * TOP : 0;
 
   return `<header class="home-top"><h1>${state.startDay === 1 ? fmt(t, { month: 'long' }) : `${short(s.month.start)} to ${short(s.month.end)}`}</h1><span class="soft">${s.daysLeft === 1 ? 'Last day' : `${s.daysLeft} days left`}</span></header>
@@ -109,7 +110,8 @@ function homeView() {
     <span class="mid"><b>${esc(b.name)}</b><small class="${b.due < t ? 'over' : ''}">${L.money(b.amt)}, ${b.due < t ? `was due ${short(b.due)}` : b.due === t ? 'due today' : `due ${short(b.due)}`}</small></span>
     <button class="pill" data-act="pay" data-id="${b.id}" aria-label="Pay ${esc(b.name)}">Mark paid</button></div>`).join('')}</section>` : ''}
   <section style="margin-top:14px"><div class="head"><h2>Latest entries</h2>${recent.length ? '<button class="link" data-act="open" data-v="month">See all</button>' : ''}</div>
-  ${recent.length ? recent.map((e) => entryRow(e, true)).join('') : '<p class="empty">Nothing yet. Tap Add when you next spend something, even a cup of tea.</p>'}</section>`;
+  ${recent.length ? recent.map((e) => entryRow(e, true)).join('') : '<p class="empty">Nothing yet. Tap Add when you next spend something, even a cup of tea.</p>'}</section>
+  ${past.length ? `<section style="margin-top:14px"><div class="head"><h2>Past months</h2>${past.length > 2 ? '<button class="link" data-act="tab" data-v="months">See all</button>' : ''}</div>${past.slice(0, 2).map(monthRow).join('')}</section>` : ''}`;
 }
 
 /* The tank: the level follows the money, and the wet layer is a second copy of the text clipped to it. */
@@ -164,6 +166,20 @@ function fitBig() {
   all.forEach((el) => { el.style.fontStretch = `${st}%`; el.style.fontSize = `${fs}px`; });
 }
 
+/* ---------- Past months ---------- */
+function monthRow(m) {
+  const name = state.startDay === 1 ? fmt(m.start, { month: 'long', year: 'numeric' }) : `${short(m.start)} to ${short(m.end)} ${m.end.slice(0, 4)}`;
+  const end = m.left < 0 ? `<span class="n over">${L.rupees(-m.left)} over</span>` : `<span class="n ${m.current ? '' : 'in'}">${L.rupees(m.left)} ${m.current ? 'left' : 'saved'}</span>`;
+  return `<button class="month" data-act="month" data-v="${m.start}"><b>${name}</b>${m.count ? end : '<span class="soft">No entries</span>'}
+    ${m.count ? `<small>${m.current ? 'So far, ' : ''}${L.rupees(m.spent)} spent of ${L.rupees(m.total)}</small><span class="bar"><i class="${m.left < 0 ? 'hot' : ''}" style="width:${m.total ? Math.min(100, (m.spent / m.total) * 100) : 100}%"></i></span>` : ''}</button>`;
+}
+function monthsView() {
+  const all = L.monthHistory(state, today());
+  return `<header class="title"><button class="back" data-act="tab" data-v="activity">${icon('left')}Activity</button><h1>All months</h1></header>
+  ${all.map(monthRow).join('')}
+  ${all.length === 1 ? '<p class="empty">When a new month begins, this one stays here with all its entries.</p>' : ''}`;
+}
+
 /* ---------- Activity ---------- */
 function chart(p, entries) {
   const days = Array.from({ length: p.days }, (_, i) => L.addDays(p.start, i));
@@ -175,7 +191,7 @@ function chart(p, entries) {
   const small = (v) => (v >= 1e7 ? `₹${+(v / 1e7).toFixed(1)}L` : v >= 1e6 ? `₹${Math.round(v / 1e5)}k` : L.rupees(v));
   const t = today();
   return `<div class="chart"><div class="bars ${wk ? 'wk' : ''}">${days.map((d, i) => `<button data-act="day" data-v="${d}" ${d > t ? 'disabled' : ''} aria-label="${dayName(d)}, ${L.money(vals[i])} spent">${
-    vals[i] && (wk || vals[i] === top) ? `<span>${small(vals[i])}</span>` : ''}<i class="${cut && vals[i] === top ? 'cut' : ''}" style="height:${vals[i] ? Math.max(3, Math.min(1, vals[i] / max) * 104) : 0}px"></i></button>`).join('')}</div>
+    vals[i] && (wk || i === vals.indexOf(top)) ? `<span>${small(vals[i])}</span>` : ''}<i class="${cut && vals[i] === top ? 'cut' : ''}" style="height:${vals[i] ? Math.max(3, Math.min(1, vals[i] / max) * 104) : 0}px"></i></button>`).join('')}</div>
     <div class="axis" aria-hidden="true">${days.map((d, i) => `<span class="${d === t ? 'now' : ''}">${wk ? fmt(d, { weekday: 'short' }) : i % 7 === 0 ? L.toDate(d).getDate() : ''}</span>`).join('')}</div></div>`;
 }
 function activityView() {
@@ -204,7 +220,7 @@ function activityView() {
     return head + entryRow(e);
   }).join('');
 
-  return `<header class="title"><h1>Activity</h1></header>
+  return `<header class="title split"><h1>Activity</h1><button class="link" data-act="tab" data-v="months">All months</button></header>
   <div class="pad">${seg('kind', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], view.kind)}</div>
   <div class="step"><button data-act="step" data-v="-1" aria-label="Previous ${view.kind}">${icon('left')}</button><h2>${spanName(view.kind, p)}</h2>
     <button data-act="step" data-v="1" aria-label="Next ${view.kind}" ${p.end >= t ? 'disabled' : ''}>${icon('right')}</button></div>
@@ -215,7 +231,7 @@ function activityView() {
     const hot = lim && amt > lim;
     return `<div class="cat">${icon(c.icon)}<b>${esc(c.name)}</b><span class="n"><b class="${hot ? 'over' : ''}">${L.money(amt)}</b>${lim ? ` <small>of ${L.money(lim)}</small>` : ''}</span><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:${Math.min(100, (amt / (lim || top)) * 100)}%"></i></div></div>`;
   }).join('')}</section>` : ''}
-  <section>${entries.length ? `<div class="head"><h2>Entries</h2></div>${list}` : `<p class="empty">No entries ${view.kind === 'day' ? 'on this day' : `this ${view.kind}`}. Tap Add to record one.</p>`}</section>`;
+  <section>${entries.length ? `<div class="head"><h2>Entries</h2></div>${list}` : `<p class="empty">No entries ${view.kind === 'day' ? 'on this day' : `in this ${view.kind}`}. Tap Add to record one.</p>`}</section>`;
 }
 
 /* ---------- Plan ---------- */
@@ -277,9 +293,9 @@ function render(moved) {
   const main = $('#view'); const nav = $('#nav');
   nav.hidden = !state;
   if (!state) { main.innerHTML = firstView(); if (moved) scrollTo(0, 0); return; }
-  main.innerHTML = { home: homeView, activity: activityView, plan: planView }[tab]();
+  main.innerHTML = { home: homeView, activity: activityView, plan: planView, months: monthsView }[tab]();
   nav.innerHTML = [['home', 'Home'], ['activity', 'Activity'], ['plan', 'Plan']]
-    .map(([k, l]) => `<button data-act="tab" data-v="${k}" ${tab === k ? 'aria-current="page"' : ''}>${icon(k)}${l}</button>`).join('') + `<button class="add" data-act="add">${icon('plus')}Add</button>`;
+    .map(([k, l]) => `<button data-act="tab" data-v="${k}" ${(tab === 'months' ? 'activity' : tab) === k ? 'aria-current="page"' : ''}>${icon(k)}${l}</button>`).join('') + `<button class="add" data-act="add">${icon('plus')}Add</button>`;
   if (moved) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
   if (tab === 'home') { fitBig(); settleTank(); }
 }
@@ -432,6 +448,7 @@ const acts = {
   close: () => closeSheet(),
   ripple: () => settleTank(7),
   open(v) { view = { kind: v, date: today() }; go('activity'); },
+  month(v) { view = { kind: 'month', date: v }; go('activity'); },
   kind(v) { view = { kind: v, date: view.date > today() ? today() : view.date }; render(); },
   day(v) { view = { kind: 'day', date: v }; render(true); },
   step(v) {
